@@ -13,7 +13,7 @@ export default async function handler(req: NextRequest) {
   }
 
   try {
-    const body = await req.json()
+    const body = (await req.json()) as { username?: string; password?: string }
     const user = (body?.username || '').trim()
     const pass = body?.password || ''
 
