@@ -102,11 +102,17 @@ export default function Home({
           <div>
             <OverallStatus state={state} monitors={monitors} maintenances={maintenances} />
 
-            <div className="dsg-dashboard-grid">
-              <div style={{ minWidth: 0 }}>
+            {/* Bố cục dàn sát 2 biên màn hình, mở rộng khoảng trống ở giữa cho luồng phun */}
+            <div className="dsg-wide-layout">
+              {/* Cột trái: Sát biên trái */}
+              <div className="dsg-left-col">
                 <MonitorList monitors={monitors} state={state} />
               </div>
 
+              {/* Khoảng trống hành lang ở giữa dành riêng cho luồng lửa & Deep Sitemap */}
+              <div className="dsg-fire-corridor" aria-hidden="true" />
+
+              {/* Cột phải: Sát biên phải */}
               <div className="dsg-guardian-card">
                 <div className="dsg-card-header">
                   <span style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -117,25 +123,25 @@ export default function Home({
                   </span>
                 </div>
 
-                {/* Sân khấu Tỳ Hưu: Phun lửa kèm các nhánh Deep Sitemap tầng L1 -> L2 -> L3 */}
                 <div className="dsg-guardian-stage">
                   <div className="dsg-gold-aura" />
 
                   <div className="dsg-fire-box dsg-fire-front">
-                    {[...Array(26)].map((_, i) => (
+                    {[...Array(28)].map((_, i) => (
                       <span
                         key={`front-${i}`}
                         className="dsg-flame"
                         style={
                           {
-                            '--delay': `${(i % 13) * 0.12}s`,
+                            '--delay': `${(i % 14) * 0.11}s`,
                             '--size': `${10 + (i % 5) * 3}px`,
-                            '--spread': `${(i % 7) * 4 - 12}px`,
+                            '--spread': `${(i % 7) * 5 - 15}px`,
                           } as React.CSSProperties
                         }
                       />
                     ))}
 
+                    {/* Các nhánh Deep Sitemap bay ra khoảng trống rộng ở giữa */}
                     {sparks.map((node, idx) => (
                       <a
                         key={`spark-${idx}`}
@@ -145,8 +151,8 @@ export default function Home({
                         className="dsg-sitemap-spark"
                         style={
                           {
-                            '--node-delay': `${idx * 1.25}s`,
-                            '--arc-y': `${(idx % 3) * 32 - 75}px`,
+                            '--node-delay': `${idx * 1.45}s`,
+                            '--arc-y': `${(idx % 5) * 44 - 65}px`,
                           } as React.CSSProperties
                         }
                       >
@@ -184,7 +190,7 @@ export default function Home({
                   </div>
                 </div>
 
-                {/* Cây Deep Sitemap phân cấp 3 tầng có thể bấm mở từng nhánh */}
+                {/* Cây Deep Sitemap phân cấp 3 tầng */}
                 <div className="dsg-deep-tree">
                   <div className="dsg-tree-root">
                     <span>🌐 https://www.dsg.com.vn/</span>
@@ -263,19 +269,62 @@ export default function Home({
         <Footer />
 
         <style>{`
-          .dsg-dashboard-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 24px;
-            max-width: 1280px;
+          /* Dàn sát biên trái & biên phải toàn màn hình */
+          .dsg-wide-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 100%;
             margin: 0 auto;
-            padding: 0 16px;
-            align-items: stretch;
+            padding: 0 20px;
+            box-sizing: border-box;
           }
-          @media (min-width: 992px) {
-            .dsg-dashboard-grid {
-              grid-template-columns: 1.75fr 1.1fr;
+
+          @media (min-width: 1100px) {
+            .dsg-wide-layout {
+              flex-direction: row;
+              justify-content: space-between;
+              align-items: stretch;
+              gap: 0;
             }
+            /* Khối trạng thái website sát biên trái */
+            .dsg-left-col {
+              flex: 0 0 44%;
+              max-width: 680px;
+              min-width: 0;
+            }
+            /* Khoảng trống hành lang ở giữa cho luồng phun bay rộng */
+            .dsg-fire-corridor {
+              flex: 1 1 auto;
+              min-width: 240px;
+            }
+            /* Khung linh vật sát biên phải */
+            .dsg-guardian-card {
+              flex: 0 0 360px;
+              width: 360px;
+            }
+          }
+
+          @media (min-width: 1440px) {
+            .dsg-left-col {
+              flex: 0 0 46%;
+              max-width: 760px;
+            }
+            .dsg-fire-corridor {
+              min-width: 300px;
+            }
+            .dsg-guardian-card {
+              flex: 0 0 400px;
+              width: 400px;
+            }
+          }
+
+          /* Bỏ giới hạn căn giữa mặc định của MonitorList để sát hẳn sang trái */
+          .dsg-left-col > div {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
           }
 
           .dsg-guardian-card {
@@ -346,6 +395,7 @@ export default function Home({
             filter: contrast(1.06) saturate(1.12);
           }
 
+          /* Luồng lửa & Thẻ Deep Sitemap bay trọn vẹn vào khoảng trống hành lang ở giữa */
           .dsg-fire-box {
             position: absolute;
             z-index: 10;
@@ -353,7 +403,7 @@ export default function Home({
           }
           .dsg-fire-front {
             top: 31%;
-            left: 35%;
+            left: 34%;
           }
           .dsg-fire-back {
             top: 24%;
@@ -374,11 +424,11 @@ export default function Home({
             );
             opacity: 0;
             filter: blur(1px);
-            animation: dsgElegantFire 1.4s infinite cubic-bezier(0.22, 1, 0.36, 1);
+            animation: dsgWideFire 1.6s infinite cubic-bezier(0.22, 1, 0.36, 1);
             animation-delay: var(--delay);
           }
 
-          @keyframes dsgElegantFire {
+          @keyframes dsgWideFire {
             0% {
               opacity: 0;
               transform: translate(0, 0) scale(0.2);
@@ -386,18 +436,18 @@ export default function Home({
             12% {
               opacity: 0.95;
             }
-            70% {
-              opacity: 0.4;
+            75% {
+              opacity: 0.45;
             }
             100% {
               opacity: 0;
-              transform: translate(-155px, calc(-38px + var(--spread))) scale(2.1);
+              transform: translate(-240px, calc(-20px + var(--spread))) scale(2.4);
             }
           }
 
           .dsg-sitemap-spark {
             position: absolute;
-            left: 0;
+            right: 100%;
             top: 0;
             pointer-events: auto;
             text-decoration: none;
@@ -409,10 +459,10 @@ export default function Home({
             border-radius: 10px;
             background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
             border: 1.5px solid #F59E0B;
-            box-shadow: 0 6px 18px rgba(217, 119, 6, 0.35), 0 0 12px rgba(239, 68, 68, 0.2);
+            box-shadow: 0 6px 18px rgba(217, 119, 6, 0.28), 0 0 12px rgba(239, 68, 68, 0.16);
             opacity: 0;
             z-index: 25;
-            animation: dsgSpewDeepSitemap 6.5s infinite cubic-bezier(0.16, 1, 0.3, 1);
+            animation: dsgSpewIntoCorridor 7.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
             animation-delay: var(--node-delay);
           }
           .dsg-sitemap-spark:hover {
@@ -448,22 +498,23 @@ export default function Home({
             color: #B45309;
           }
 
-          @keyframes dsgSpewDeepSitemap {
+          /* Thẻ bay thoát hẳn ra bên trái mép ảnh Tỳ Hưu, trải dọc theo chiều cao khoảng trống ở giữa */
+          @keyframes dsgSpewIntoCorridor {
             0% {
               opacity: 0;
-              transform: translate(0, 0) scale(0.25);
+              transform: translate(-30px, 0) scale(0.25);
             }
-            10% {
+            12% {
               opacity: 1;
-              transform: translate(-90px, calc(var(--arc-y) * 0.4)) scale(0.95);
+              transform: translate(-135px, calc(var(--arc-y) * 0.5)) scale(0.95);
             }
-            70% {
+            75% {
               opacity: 1;
-              transform: translate(-245px, var(--arc-y)) scale(1);
+              transform: translate(-215px, var(--arc-y)) scale(1);
             }
             100% {
               opacity: 0;
-              transform: translate(-300px, calc(var(--arc-y) - 20px)) scale(0.9);
+              transform: translate(-255px, calc(var(--arc-y) + 18px)) scale(0.9);
             }
           }
 
@@ -473,7 +524,7 @@ export default function Home({
             border-radius: 8px;
             padding: 10px 12px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            max-height: 210px;
+            max-height: 220px;
             overflow-y: auto;
           }
           .dsg-tree-root {
