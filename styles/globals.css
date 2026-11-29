@@ -1,0 +1,47 @@
+/* === PHỐI MÀU THƯƠNG HIỆU DSG (dsg.com.vn) === */
+:root {
+  --dsg-red: #B81812;
+  --dsg-red-bright: #D93829;
+  --dsg-dark: #181818;
+  --dsg-orange: #F28C28;
+}
+
+/* Nền tổng thể xám nhạt dịu mắt */
+body {
+  background-color: #F7F7F8 !important;
+  color: #1F2937 !important;
+}
+
+/* Thanh Header trắng sạch giống trang chủ DSG */
+header, .mantine-AppShell-header {
+  background-color: #FFFFFF !important;
+  border-bottom: 3px solid var(--dsg-red) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Nút "Liên hệ DSG" dạng viền bo tròn giống trên góc phải ảnh */
+header a[data-variant="filled"], header button {
+  background-color: #FFFFFF !important;
+  color: var(--dsg-red) !important;
+  border: 1.5px solid var(--dsg-red) !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease;
+}
+
+header a[data-variant="filled"]:hover, header button:hover {
+  background-color: var(--dsg-red) !important;
+  color: #FFFFFF !important;
+}
+
+/* Khung thẻ theo dõi dịch vụ viền đỏ thương hiệu tinh tế */
+.mantine-Paper-root {
+  border-top: 4px solid var(--dsg-red) !important;
+  box-shadow: 0 8px 24px rgba(184, 24, 18, 0.08) !important;
+  border-radius: 12px !important;
+}
+
+/* Tiêu đề nhóm dịch vụ màu đỏ DSG */
+.mantine-Title-root {
+  color: var(--dsg-red) !important;
+}
