@@ -4,36 +4,47 @@ export const runtime = 'edge'
 
 const BASE_URL = 'https://www.dsg.com.vn'
 
-function extractTagValues(xml: string, regex: RegExp): string[] {
+function getLocsFromXml(xml: string): string[] {
   const results: string[] = []
-  let match: RegExpExecArray | null
-  while ((match = regex.exec(xml)) !== null) {
-    if (match[1]) {
-      results.push(match[1].trim())
+  const parts = xml.split('<loc>')
+  for (let i = 1; i < parts.length; i++) {
+    const endIdx = parts[i].indexOf('</loc>')
+    if (endIdx !== -1) {
+      const val = parts[i].substring(0, endIdx).trim()
+      if (val) results.push(val)
     }
   }
   return results
 }
 
-function extractLinksFromHtml(html: string) {
-  const regex = /<a[^>]+href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi
-  const results: Array<{ path: string; label: string }> = []
-  const seen = new Set<string>()
-  let m: RegExpExecArray | null
+function getLinksFromHtml(html: string) {
+  const results: any[] = []
+  const seen: Record<string, boolean> = {}
+  const parts = html.split('<a ')
 
-  while ((m = regex.exec(html)) !== null) {
-    const href = m[1].trim()
-    const text = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  for (let i = 1; i < parts.length; i++) {
+    const chunk = parts[i]
+    const hrefMatch = chunk.match(/href=["']([^"'#]+)["']/i)
+    if (!hrefMatch) continue
+
+    const closeTagIdx = chunk.indexOf('>')
+    const endAIdx = chunk.indexOf('</a>')
+    let text = ''
+    if (closeTagIdx !== -1 && endAIdx !== -1 && endAIdx > closeTagIdx) {
+      text = chunk
+        .substring(closeTagIdx + 1, endAIdx)
+        .replace(/<[^>]+>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    }
+
     try {
-      const u = new URL(href, BASE_URL)
-      if (u.hostname !== 'www.dsg.com.vn' && u.hostname !== 'dsg.com.vn') {
-        continue
-      }
+      const u = new URL(hrefMatch[1].trim(), BASE_URL)
+      if (u.hostname !== 'www.dsg.com.vn' && u.hostname !== 'dsg.com.vn') continue
       const cleanPath = u.pathname.replace(/\/$/, '') || '/'
-      if (seen.has(cleanPath)) {
-        continue
-      }
-      seen.add(cleanPath)
+      if (seen[cleanPath]) continue
+      seen[cleanPath] = true
+
       results.push({
         path: cleanPath,
         label: text.length >= 2 && text.length <= 50 ? text : '',
@@ -46,9 +57,13 @@ function extractLinksFromHtml(html: string) {
 }
 
 function humanizeSlug(slug: string): string {
-  return decodeURIComponent(slug)
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+  try {
+    return decodeURIComponent(slug)
+      .replace(/[-_]/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+  } catch {
+    return slug
+  }
 }
 
 export default async function handler(req: NextRequest) {
@@ -58,8 +73,8 @@ export default async function handler(req: NextRequest) {
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   }
 
-  const allUrls = new Set<string>()
-  const labelMap = new Map<string, string>()
+  const urlSet: Record<string, boolean> = {}
+  const labelMap: Record<string, string> = {}
 
   try {
     const xmlEndpoints = [`${BASE_URL}/sitemap.xml`, `${BASE_URL}/sitemap_index.xml`]
@@ -68,37 +83,41 @@ export default async function handler(req: NextRequest) {
       if (!res.ok) continue
 
       const xml = await res.text()
-      const locs = extractTagValues(xml, /<loc>(.*?)<\/loc>/gi)
+      const locs = getLocsFromXml(xml)
       const subSitemaps = locs.filter((u) => u.endsWith('.xml'))
       const directUrls = locs.filter((u) => !u.endsWith('.xml'))
 
-      directUrls.forEach((u) => allUrls.add(u))
+      directUrls.forEach((u) => {
+        urlSet[u] = true
+      })
 
       if (subSitemaps.length > 0) {
-        const subResults = await Promise.allSettled(
-          subSitemaps.slice(0, 5).map(async (subUrl) => {
+        for (const subUrl of subSitemaps.slice(0, 4)) {
+          try {
             const subRes = await fetch(subUrl, { headers })
-            return subRes.ok ? subRes.text() : ''
-          })
-        )
-        for (const r of subResults) {
-          if (r.status === 'fulfilled' && r.value) {
-            const subLocs = extractTagValues(r.value, /<loc>(.*?)<\/loc>/gi)
-            subLocs.filter((u) => !u.endsWith('.xml')).forEach((u) => allUrls.add(u))
+            if (subRes.ok) {
+              const subXml = await subRes.text()
+              const subLocs = getLocsFromXml(subXml)
+              subLocs.forEach((u) => {
+                if (!u.endsWith('.xml')) urlSet[u] = true
+              })
+            }
+          } catch {
+            continue
           }
         }
       }
 
-      if (allUrls.size > 0) break
+      if (Object.keys(urlSet).length > 0) break
     }
 
     const homeRes = await fetch(`${BASE_URL}/`, { headers })
     if (homeRes.ok) {
       const html = await homeRes.text()
-      const topLinks = extractLinksFromHtml(html)
+      const topLinks = getLinksFromHtml(html)
       topLinks.forEach((item) => {
-        allUrls.add(`${BASE_URL}${item.path}`)
-        if (item.label) labelMap.set(item.path, item.label)
+        urlSet[`${BASE_URL}${item.path}`] = true
+        if (item.label) labelMap[item.path] = item.label
       })
 
       const level1Paths = topLinks
@@ -106,32 +125,32 @@ export default async function handler(req: NextRequest) {
         .filter((p) => p !== '/' && p.split('/').filter(Boolean).length === 1)
         .slice(0, 4)
 
-      const deepPages = await Promise.allSettled(
-        level1Paths.map(async (p) => {
+      for (const p of level1Paths) {
+        try {
           const pageRes = await fetch(`${BASE_URL}${p}`, { headers })
-          return pageRes.ok ? pageRes.text() : ''
-        })
-      )
-      for (const page of deepPages) {
-        if (page.status === 'fulfilled' && page.value) {
-          const subLinks = extractLinksFromHtml(page.value)
-          subLinks.forEach((item) => {
-            allUrls.add(`${BASE_URL}${item.path}`)
-            if (item.label && !labelMap.has(item.path)) {
-              labelMap.set(item.path, item.label)
-            }
-          })
+          if (pageRes.ok) {
+            const pageHtml = await pageRes.text()
+            const subLinks = getLinksFromHtml(pageHtml)
+            subLinks.forEach((item) => {
+              urlSet[`${BASE_URL}${item.path}`] = true
+              if (item.label && !labelMap[item.path]) {
+                labelMap[item.path] = item.label
+              }
+            })
+          }
+        } catch {
+          continue
         }
       }
     }
   } catch {
-    // Ignore network errors
+    // Ignore errors
   }
 
-  const treeMap = new Map<string, any>()
-  const sparkNodes: Array<{ label: string; breadcrumb: string; path: string; depth: number }> = []
+  const treeMap: Record<string, any> = {}
+  const sparkNodes: any[] = []
 
-  const sortedPaths = Array.from(allUrls)
+  const sortedPaths = Object.keys(urlSet)
     .map((u) => {
       try {
         return new URL(u, BASE_URL).pathname.replace(/\/$/, '') || '/'
@@ -148,18 +167,18 @@ export default async function handler(req: NextRequest) {
 
     const rootSlug = segments[0]
     const rootPath = `/${rootSlug}`
-    const rootTitle = labelMap.get(rootPath) || humanizeSlug(rootSlug)
+    const rootTitle = labelMap[rootPath] || humanizeSlug(rootSlug)
 
-    if (!treeMap.has(rootPath)) {
-      treeMap.set(rootPath, {
+    if (!treeMap[rootPath]) {
+      treeMap[rootPath] = {
         title: rootTitle,
         path: rootPath,
         depth: 1,
         children: [],
-      })
+      }
     }
 
-    const rootNode = treeMap.get(rootPath)
+    const rootNode = treeMap[rootPath]
 
     if (segments.length === 1) {
       sparkNodes.push({
@@ -170,7 +189,7 @@ export default async function handler(req: NextRequest) {
       })
     } else if (segments.length === 2) {
       const childPath = `/${segments[0]}/${segments[1]}`
-      const childTitle = labelMap.get(childPath) || humanizeSlug(segments[1])
+      const childTitle = labelMap[childPath] || humanizeSlug(segments[1])
 
       if (
         !rootNode.children.some((c: any) => c.path === childPath) &&
@@ -186,7 +205,7 @@ export default async function handler(req: NextRequest) {
       }
     } else if (segments.length >= 3) {
       const childPath = `/${segments[0]}/${segments[1]}`
-      const childTitle = labelMap.get(childPath) || humanizeSlug(segments[1])
+      const childTitle = labelMap[childPath] || humanizeSlug(segments[1])
       let childNode = rootNode.children.find((c: any) => c.path === childPath)
 
       if (!childNode && rootNode.children.length < 6) {
@@ -195,7 +214,7 @@ export default async function handler(req: NextRequest) {
       }
 
       if (childNode && childNode.subChildren.length < 4) {
-        const leafTitle = labelMap.get(fullPath) || humanizeSlug(segments[segments.length - 1])
+        const leafTitle = labelMap[fullPath] || humanizeSlug(segments[segments.length - 1])
         if (!childNode.subChildren.some((s: any) => s.path === fullPath)) {
           childNode.subChildren.push({ title: leafTitle, path: fullPath })
           sparkNodes.push({
@@ -209,7 +228,7 @@ export default async function handler(req: NextRequest) {
     }
   }
 
-  const tree = Array.from(treeMap.values()).slice(0, 8)
+  const tree = Object.values(treeMap).slice(0, 8)
   const prioritizedSparks = [
     ...sparkNodes.filter((n) => n.depth >= 2).slice(0, 12),
     ...sparkNodes.filter((n) => n.depth === 1).slice(0, 6),
