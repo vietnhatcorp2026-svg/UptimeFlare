@@ -10,8 +10,7 @@ const pageConfig: PageConfig = {
   // Các liên kết điều hướng ở góc trên bên phải
   links: [
     { link: 'https://www.dsg.com.vn/', label: 'Trang chủ DSG' },
-    { link: 'https://vietnhatcorp.vn/', label: 'Việt Nhật Corp' },
-    { link: 'tel:+842899999996', label: '📞 LIÊN HỆ DSG', highlight: true },
+    { link: 'https://vietnhatcorp.vn/', label: 'Trang chủ Việt Nhật Corp' },
   ],
   // Gom nhóm các website hiển thị trên trang Status
   group: {
