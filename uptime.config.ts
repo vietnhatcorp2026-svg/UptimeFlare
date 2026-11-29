@@ -2,37 +2,33 @@
 import { MaintenanceConfig, PageConfig, WorkerConfig } from './types/config'
 
 const pageConfig: PageConfig = {
-  // Tiêu đề hiển thị trên trang Status Page
-  title: "Trạng Thái Hệ Thống",
-  // Các liên kết ở góc trên bên phải trang Status
+  // Tiêu đề hiển thị trên tab trình duyệt
+  title: "Trạng Thái Hệ Thống — Công Ty TNHH Giải Pháp Số Toàn Cầu (DSG)",
+  // Logo & Favicon đặt trong thư mục public/
+  logo: '/logo.png',
+  favicon: '/favicon.ico',
+  // Các liên kết điều hướng ở góc trên bên phải
   links: [
-    { link: 'https://vietnhatcorp.vn/', label: 'Trang chủ' },
-    { link: 'mailto:vietnhatcorp2026@gmail.com', label: 'Liên hệ', highlight: true },
+    { link: 'https://www.dsg.com.vn/', label: 'Trang chủ DSG' },
+    { link: 'https://vietnhatcorp.vn/', label: 'Việt Nhật Corp' },
+    { link: 'mailto:vietnhatcorp2026@gmail.com', label: 'Hỗ trợ kỹ thuật', highlight: true },
   ],
+  // Gom nhóm dịch vụ hiển thị trên trang Status
+  group: {
+    '🌐 Hệ thống Website & Dịch vụ Trực tuyến': ['dsg_web', 'vietnhatcorp_web'],
+  },
+  // Chân trang bản quyền DSG
+  customFooter: '© 2026 Công Ty TNHH Giải Pháp Số Toàn Cầu (DSG) — Technologies That Simplify.',
 }
 
 const workerConfig: WorkerConfig = {
-  // Danh sách các dịch vụ cần theo dõi (Monitors)
   monitors: [
     {
-      id: 'vietnhatcorp_web',
-      name: 'Website Việt Nhật Corp',
-      method: 'GET',
-      target: 'https://vietnhatcorp.vn/',
-      tooltip: 'Trang chủ Việt Nhật Corp',
-      statusPageLink: 'https://vietnhatcorp.vn/',
-      expectedCodes: [200],
-      timeout: 10000,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      },
-    },
-    {
       id: 'dsg_web',
-      name: 'Website DSG',
+      name: 'Website Chính Thức DSG',
       method: 'GET',
       target: 'https://www.dsg.com.vn/',
-      tooltip: 'Trang chủ DSG',
+      tooltip: 'Cổng thông tin Công Ty TNHH Giải Pháp Số Toàn Cầu (dsg.com.vn)',
       statusPageLink: 'https://www.dsg.com.vn/',
       expectedCodes: [200],
       timeout: 10000,
@@ -40,18 +36,27 @@ const workerConfig: WorkerConfig = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
     },
+    {
+      id: 'vietnhatcorp_web',
+      name: 'Website Việt Nhật Corp',
+      method: 'GET',
+      target: 'https://vietnhatcorp.vn/',
+      tooltip: 'Cổng thông tin Việt Nhật Corp (vietnhatcorp.vn)',
+      statusPageLink: 'https://vietnhatcorp.vn/',
+      expectedCodes: [200],
+      timeout: 10000,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      },
+    },
   ],
 
-  // Cấu hình gửi cảnh báo khi sự cố xảy ra
   notification: {
-    // Múi giờ Việt Nam
     timeZone: 'Asia/Ho_Chi_Minh',
-    // Chờ 3 phút (3 lần check liên tiếp lỗi) mới gửi thông báo để tránh báo động giả
     gracePeriod: 3,
   },
 }
 
-// Cấu hình thông báo bảo trì định kỳ (Để mảng rỗng [] nếu không có lịch bảo trì)
 const maintenances: MaintenanceConfig[] = []
 
 // Don't edit this line
