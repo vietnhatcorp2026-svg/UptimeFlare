@@ -53,7 +53,7 @@ const workerConfig: WorkerConfig = {
       id: 'dsg_web',
       name: 'Website Chính Thức DSG',
       method: 'GET',
-      target: 'https://www.dsg.com.vn/',
+      target: 'https://www.dsg.com.vn1/',
       tooltip: 'Cổng thông tin Công Ty TNHH Giải Pháp Số Toàn Cầu (dsg.com.vn)',
       statusPageLink: 'https://www.dsg.com.vn/',
       expectedCodes: [200],
@@ -88,7 +88,7 @@ const workerConfig: WorkerConfig = {
   // Cấu hình thông báo & múi giờ Việt Nam
   notification: {
     timeZone: 'Asia/Ho_Chi_Minh',
-    gracePeriod: 3,
+    gracePeriod: 0,
   },
 
   // Tự động bắn cảnh báo vào Group Zalo khi Website gặp lỗi (DOWN) & khi hết lỗi (UP)
