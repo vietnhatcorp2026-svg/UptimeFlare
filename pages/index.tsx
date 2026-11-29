@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import Head from 'next/head'
 
 import { Inter } from 'next/font/google'
@@ -15,6 +16,21 @@ import { CompactedMonitorStateWrapper, getFromStore } from '@/worker/src/store'
 export const runtime = 'experimental-edge'
 const inter = Inter({ subsets: ['latin'] })
 
+interface SitemapNode {
+  label: string
+  path: string
+}
+
+const DEFAULT_SITEMAP: SitemapNode[] = [
+  { label: 'Trang chủ DSG', path: 'dsg.com.vn/' },
+  { label: 'Giải pháp An ninh mạng', path: '/giai-phap-an-ninh-mang' },
+  { label: 'Hạ tầng & Cloud', path: '/ha-tang-cloud' },
+  { label: 'Dịch vụ SOC 24/7', path: '/dich-vu-soc' },
+  { label: 'Sản phẩm Bảo mật', path: '/san-pham' },
+  { label: 'Tin tức & Cảnh báo', path: '/tin-tuc' },
+  { label: 'Liên hệ Kỹ thuật', path: '/lien-he' },
+]
+
 export default function Home({
   compactedStateStr,
   monitors,
@@ -25,10 +41,23 @@ export default function Home({
   statusPageLink?: string
 }) {
   const { t } = useTranslation('common')
+  const [sitemapNodes, setSitemapNodes] = useState<SitemapNode[]>(DEFAULT_SITEMAP)
+
+  useEffect(() => {
+    fetch('/api/dsg-sitemap')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.nodes) && data.nodes.length > 0) {
+          setSitemapNodes(data.nodes)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
   let state = new CompactedMonitorStateWrapper(compactedStateStr).uncompact()
 
   // Specify monitorId in URL hash to view a specific monitor (can be used in iframe)
-  const monitorId = window.location.hash.substring(1)
+  const monitorId = typeof window !== 'undefined' ? window.location.hash.substring(1) : ''
   if (monitorId) {
     const monitor = monitors.find((monitor) => monitor.id === monitorId)
     if (!monitor || !state) {
@@ -71,41 +100,61 @@ export default function Home({
                   <span style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     🛡️ Thần Thú Hộ Vệ DSG
                   </span>
-                  <span className="dsg-active-pill">● Active Shield</span>
+                  <span className="dsg-active-pill">● Sitemap Live</span>
                 </div>
 
-                {/* Sân khấu Tỳ Hưu: Nền ấm sang trọng + Lửa phun vượt khung */}
+                {/* Sân khấu Tỳ Hưu: Phun lửa kèm các node Sitemap dsg.com.vn */}
                 <div className="dsg-guardian-stage">
-                  {/* Hào quang vàng ấm phía sau */}
                   <div className="dsg-gold-aura" />
 
                   {/* Luồng lửa siêu nét từ Tỳ Hưu trước */}
                   <div className="dsg-fire-box dsg-fire-front">
-                    {[...Array(32)].map((_, i) => (
+                    {[...Array(26)].map((_, i) => (
                       <span
                         key={`front-${i}`}
                         className="dsg-flame"
                         style={
                           {
-                            '--delay': `${(i % 16) * 0.11}s`,
-                            '--size': `${10 + (i % 5) * 3.5}px`,
+                            '--delay': `${(i % 13) * 0.12}s`,
+                            '--size': `${10 + (i % 5) * 3}px`,
                             '--spread': `${(i % 7) * 4 - 12}px`,
                           } as React.CSSProperties
                         }
                       />
                     ))}
+
+                    {/* Các nút Sitemap dsg.com.vn bắn ra theo luồng lửa */}
+                    {sitemapNodes.map((node, idx) => (
+                      <a
+                        key={`node-${idx}`}
+                        href={`https://dsg.com.vn${node.path.startsWith('/') ? node.path : ''}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="dsg-sitemap-spark"
+                        style={
+                          {
+                            '--node-delay': `${idx * 1.15}s`,
+                            '--arc-y': `${(idx % 3) * 26 - 65}px`,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <span className="dsg-spark-dot">🔥</span>
+                        <span className="dsg-spark-title">{node.label}</span>
+                        <span className="dsg-spark-path">{node.path}</span>
+                      </a>
+                    ))}
                   </div>
 
-                  {/* Luồng lửa từ Tỳ Hưu sau */}
+                  {/* Luồng lửa phụ từ Tỳ Hưu sau */}
                   <div className="dsg-fire-box dsg-fire-back">
-                    {[...Array(22)].map((_, i) => (
+                    {[...Array(18)].map((_, i) => (
                       <span
                         key={`back-${i}`}
                         className="dsg-flame"
                         style={
                           {
-                            '--delay': `${(i % 11) * 0.14}s`,
-                            '--size': `${8 + (i % 4) * 3}px`,
+                            '--delay': `${(i % 9) * 0.15}s`,
+                            '--size': `${8 + (i % 4) * 2.5}px`,
                             '--spread': `${(i % 5) * 3 - 6}px`,
                           } as React.CSSProperties
                         }
@@ -122,13 +171,21 @@ export default function Home({
                   </div>
                 </div>
 
-                {/* Thông điệp chân thẻ tinh tế */}
-                <div className="dsg-card-footer">
-                  <div style={{ color: '#B81812', fontSize: '14px', fontWeight: 800, letterSpacing: '0.3px' }}>
-                    TỲ HƯU TRẤN TRẠCH — BẢO VỆ HỆ THỐNG 24/7
-                  </div>
-                  <div style={{ color: '#6B7280', fontSize: '12px', marginTop: '4px' }}>
-                    Giám sát liên tục • Ngăn chặn rủi ro • Vận hành thông suốt
+                {/* Thanh liệt kê nhanh Sitemap dsg.com.vn bên dưới */}
+                <div className="dsg-sitemap-tree">
+                  <div className="dsg-tree-root">🌐 dsg.com.vn (Sitemap Architecture)</div>
+                  <div className="dsg-tree-branches">
+                    {sitemapNodes.slice(0, 6).map((node, i) => (
+                      <a
+                        key={i}
+                        href={`https://dsg.com.vn${node.path.startsWith('/') ? node.path : ''}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="dsg-branch-chip"
+                      >
+                        ├─ {node.path}
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -154,7 +211,6 @@ export default function Home({
             }
           }
 
-          /* Thẻ trắng đồng bộ hoàn toàn với thẻ MonitorList bên trái */
           .dsg-guardian-card {
             background-color: #FFFFFF;
             border-radius: 10px;
@@ -190,7 +246,7 @@ export default function Home({
           .dsg-guardian-stage {
             position: relative;
             width: 100%;
-            margin: 16px 0;
+            margin: 14px 0;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -201,7 +257,7 @@ export default function Home({
             position: absolute;
             inset: -6px;
             border-radius: 14px;
-            background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(201, 42, 42, 0.08) 70%, transparent 100%);
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(201, 42, 42, 0.06) 70%, transparent 100%);
             filter: blur(8px);
             z-index: 0;
           }
@@ -212,7 +268,7 @@ export default function Home({
             border-radius: 12px;
             overflow: hidden;
             border: 1.5px solid rgba(217, 119, 6, 0.45);
-            box-shadow: 0 8px 24px rgba(180, 83, 9, 0.18);
+            box-shadow: 0 8px 24px rgba(180, 83, 9, 0.16);
             z-index: 1;
           }
 
@@ -220,23 +276,17 @@ export default function Home({
             width: 100%;
             height: auto;
             display: block;
-            filter: contrast(1.06) saturate(1.12) brightness(1.02);
+            filter: contrast(1.06) saturate(1.12);
           }
 
-          .dsg-card-footer {
-            text-align: center;
-            padding-top: 12px;
-            border-top: 1px solid #F3F4F6;
-          }
-
-          /* Hệ thống phun lửa thanh mảnh, sắc nét, vươn tự do qua mép khung */
+          /* Luồng lửa & Thẻ Sitemap bắn ra từ miệng Tỳ Hưu */
           .dsg-fire-box {
             position: absolute;
-            z-index: 5;
+            z-index: 10;
             pointer-events: none;
           }
           .dsg-fire-front {
-            top: 30%;
+            top: 31%;
             left: 35%;
           }
           .dsg-fire-back {
@@ -271,12 +321,109 @@ export default function Home({
               opacity: 0.95;
             }
             70% {
-              opacity: 0.45;
+              opacity: 0.4;
             }
             100% {
               opacity: 0;
-              transform: translate(-175px, calc(-42px + var(--spread))) scale(2.2);
+              transform: translate(-155px, calc(-38px + var(--spread))) scale(2.1);
             }
+          }
+
+          /* Thẻ Node Sitemap bay theo ngọn lửa */
+          .dsg-sitemap-spark {
+            position: absolute;
+            left: 0;
+            top: 0;
+            pointer-events: auto;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            padding: 5px 11px;
+            border-radius: 99px;
+            background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+            border: 1.5px solid #F59E0B;
+            box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35), 0 0 12px rgba(239, 68, 68, 0.25);
+            opacity: 0;
+            z-index: 20;
+            animation: dsgSpewSitemap 5.6s infinite cubic-bezier(0.16, 1, 0.3, 1);
+            animation-delay: var(--node-delay);
+          }
+          .dsg-sitemap-spark:hover {
+            animation-play-state: paused;
+            transform: scale(1.06);
+            border-color: #C92A2A;
+          }
+          .dsg-spark-dot {
+            font-size: 12px;
+          }
+          .dsg-spark-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #991B1B;
+          }
+          .dsg-spark-path {
+            font-size: 10.5px;
+            font-family: monospace;
+            color: #B45309;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 1px 6px;
+            border-radius: 6px;
+          }
+
+          @keyframes dsgSpewSitemap {
+            0% {
+              opacity: 0;
+              transform: translate(0, 0) scale(0.25);
+            }
+            12% {
+              opacity: 1;
+              transform: translate(-85px, calc(var(--arc-y) * 0.45)) scale(0.95);
+            }
+            65% {
+              opacity: 1;
+              transform: translate(-220px, var(--arc-y)) scale(1);
+            }
+            100% {
+              opacity: 0;
+              transform: translate(-275px, calc(var(--arc-y) - 22px)) scale(0.88);
+            }
+          }
+
+          /* Cây Sitemap thu gọn bên dưới ảnh */
+          .dsg-sitemap-tree {
+            background: #FAFAFA;
+            border: 1px solid #F3F4F6;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          }
+          .dsg-tree-root {
+            font-size: 12px;
+            font-weight: 800;
+            color: #B81812;
+            margin-bottom: 6px;
+          }
+          .dsg-tree-branches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .dsg-branch-chip {
+            font-size: 11px;
+            color: #374151;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            padding: 2px 7px;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: all 0.15s ease;
+          }
+          .dsg-branch-chip:hover {
+            border-color: #C92A2A;
+            color: #C92A2A;
+            background: #FEF2F2;
           }
         `}</style>
       </main>
