@@ -53,7 +53,7 @@ const workerConfig: WorkerConfig = {
       id: 'dsg_web',
       name: 'Website Chính Thức DSG',
       method: 'GET',
-      target: 'https://www.dsg.com.vn1/',
+      target: 'https://www.dsg.com.vn/',
       tooltip: 'Cổng thông tin Công Ty TNHH Giải Pháp Số Toàn Cầu (dsg.com.vn)',
       statusPageLink: 'https://www.dsg.com.vn/',
       expectedCodes: [200],
