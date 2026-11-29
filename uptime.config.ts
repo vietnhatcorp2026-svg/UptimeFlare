@@ -88,7 +88,7 @@ const workerConfig: WorkerConfig = {
   // Cấu hình thông báo & múi giờ Việt Nam
   notification: {
     timeZone: 'Asia/Ho_Chi_Minh',
-    gracePeriod: 0,
+    gracePeriod: 3,
   },
 
   // Tự động bắn cảnh báo vào Group Zalo khi Website gặp lỗi (DOWN) & khi hết lỗi (UP)
