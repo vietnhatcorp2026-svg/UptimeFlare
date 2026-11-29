@@ -90,6 +90,74 @@ const workerConfig: WorkerConfig = {
     timeZone: 'Asia/Ho_Chi_Minh',
     gracePeriod: 3,
   },
+
+  // Tự động bắn cảnh báo vào Group Zalo khi Website gặp lỗi (DOWN) & khi hết lỗi (UP)
+  callbacks: {
+    onStatusChange: async (
+      env: any,
+      monitor: any,
+      isUp: boolean,
+      timeIncidentStart: number,
+      timeNow: number,
+      reason: string
+    ) => {
+      const botToken = env.ZALO_BOT_TOKEN
+      const chatId = env.ZALO_CHAT_ID
+
+      if (!botToken || !chatId) {
+        console.log('Thiếu ZALO_BOT_TOKEN hoặc ZALO_CHAT_ID trong Cloudflare Secrets')
+        return
+      }
+
+      const formatVNTime = (unixSec: number) =>
+        new Date(unixSec * 1000).toLocaleString('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour12: false,
+        })
+
+      let message = ''
+
+      if (!isUp) {
+        message =
+          `🚨 [CẢNH BÁO SỰ CỐ HỆ THỐNG]\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `• Dịch vụ: ${monitor.name}\n` +
+          `• Địa chỉ: ${monitor.target}\n` +
+          `• Trạng thái: 🔴 NGỪNG HOẠT ĐỘNG (DOWN)\n` +
+          `• Thời điểm lỗi: ${formatVNTime(timeNow)}\n` +
+          `• Nguyên nhân: ${reason || 'Không phản hồi / Timeout'}\n` +
+          `• Trang giám sát: https://status.vietnhatcorp.vn`
+      } else {
+        const durationSec = Math.max(0, timeNow - timeIncidentStart)
+        const mins = Math.floor(durationSec / 60)
+        const secs = durationSec % 60
+        const durationText = mins > 0 ? `${mins} phút ${secs} giây` : `${secs} giây`
+
+        message =
+          `✅ [KHÔI PHỤC HOẠT ĐỘNG]\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `• Dịch vụ: ${monitor.name}\n` +
+          `• Địa chỉ: ${monitor.target}\n` +
+          `• Trạng thái: 🟢 ĐÃ HẾT LỖI (UP)\n` +
+          `• Thời điểm phục hồi: ${formatVNTime(timeNow)}\n` +
+          `• Tổng thời gian gián đoạn: ${durationText}\n` +
+          `• Trang giám sát: https://status.vietnhatcorp.vn`
+      }
+
+      try {
+        await fetch(`https://bot-api.zaloplatforms.com/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: message,
+          }),
+        })
+      } catch (err) {
+        console.error('Lỗi gửi cảnh báo vào Group Zalo:', err)
+      }
+    },
+  },
 }
 
 // Lịch bảo trì định kỳ (để trống nếu chưa có)
