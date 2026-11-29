@@ -1,133 +1,95 @@
-// This is a simplified example config file for quickstart
-// Some not frequently used features are omitted/commented out here
-// For a full-featured example, please refer to `uptime.config.full.ts`
-
 // Don't edit this line
 import { MaintenanceConfig, PageConfig, WorkerConfig } from './types/config'
 
 const pageConfig: PageConfig = {
-  // Title for your status page
-  title: "lyc8503's Status Page",
-  // Links shown at the header of your status page, could set `highlight` to `true`
+  // Tiêu đề hiển thị trên trang Status Page
+  title: "Trạng Thái Hệ Thống",
+  // Các liên kết ở góc trên bên phải trang Status
   links: [
-    { link: 'https://github.com/lyc8503', label: 'GitHub' },
-    { link: 'https://blog.lyc8503.net/', label: 'Blog' },
-    { link: 'mailto:me@lyc8503.net', label: 'Email Me', highlight: true },
+    { link: 'https://example.com', label: 'Trang chủ' },
+    { link: 'mailto:admin@example.com', label: 'Liên hệ', highlight: true },
   ],
 }
 
 const workerConfig: WorkerConfig = {
-  // Define all your monitors here
+  // Danh sách các dịch vụ cần theo dõi (Monitors)
   monitors: [
-    // Example HTTP Monitor
+    // 1. Mẫu kiểm tra Website (HTTP/HTTPS)
     {
-      // `id` should be unique, history will be kept if the `id` remains constant
-      id: 'foo_monitor',
-      // `name` is used at status page and callback message
-      name: 'My API Monitor',
-      // `method` should be a valid HTTP Method
+      // `id` phải là duy nhất (không dấu, không khoảng trắng). Giữ nguyên ID để không mất lịch sử.
+      id: 'main_website',
+      name: 'Website Chính',
       method: 'GET',
-      // `target` is a valid URL
       target: 'https://example.com',
-      // [OPTIONAL] `tooltip` is ONLY used at status page to show a tooltip
-      tooltip: 'This is a tooltip for this monitor',
-      // [OPTIONAL] `statusPageLink` is ONLY used for clickable link at status page
+      tooltip: 'Trang chủ chính thức',
       statusPageLink: 'https://example.com',
-      // [OPTIONAL] `expectedCodes` is an array of acceptable HTTP response codes, if not specified, default to 2xx
       expectedCodes: [200],
-      // [OPTIONAL] `timeout` in millisecond, if not specified, default to 10000
       timeout: 10000,
-      // [OPTIONAL] headers to be sent
       headers: {
         'User-Agent': 'Uptimeflare',
-        Authorization: 'Bearer YOUR_TOKEN_HERE',
       },
-      // [OPTIONAL] body to be sent (require POST/PUT/PATCH method)
-      // body: 'Hello, world!',
-      // [OPTIONAL] if specified, the response must contains the keyword to be considered as operational.
-      // responseKeyword: 'success',
-      // [OPTIONAL] if specified, the response must NOT contains the keyword to be considered as operational.
-      // responseForbiddenKeyword: 'bad gateway',
-      // [OPTIONAL] if specified, will call the check proxy to check the monitor, mainly for geo-specific checks
-      // refer to docs https://github.com/lyc8503/UptimeFlare/wiki/Check-proxy-setup before setting this value
-      // currently supports `worker://`, `globalping://` and `http(s)://` proxies
-      // checkProxy: 'worker://weur',
-      // [OPTIONAL] if true, the check will fallback to local if the specified proxy is down
-      // checkProxyFallback: true,
     },
-    // Example TCP Monitor
+
+    // 2. Mẫu kiểm tra API hoặc trang có kiểm tra từ khóa
     {
-      id: 'test_tcp_monitor',
-      name: 'Example TCP Monitor',
-      // `method` should be `TCP_PING` for tcp monitors
+      id: 'api_service',
+      name: 'Hệ thống API',
+      method: 'GET',
+      target: 'https://api.example.com/health',
+      tooltip: 'Kiểm tra sức khỏe API Backend',
+      expectedCodes: [200],
+      timeout: 10000,
+      // Bắt buộc nội dung trả về phải chứa chữ "ok" mới tính là hoạt động
+      responseKeyword: 'ok',
+      // Nếu chứa chữ này sẽ báo lỗi ngay lập tức
+      responseForbiddenKeyword: 'error',
+    },
+
+    // 3. Mẫu kiểm tra cổng dịch vụ (TCP Ping - SSH, Database, Game Server...)
+    // (Xóa hoặc comment khối này nếu bạn không dùng)
+    {
+      id: 'vps_ssh',
+      name: 'Server Chính (SSH)',
       method: 'TCP_PING',
-      // `target` should be `host:port` for tcp monitors
-      target: '1.2.3.4:22',
-      tooltip: 'My production server SSH',
-      statusPageLink: 'https://example.com',
+      target: '1.2.3.4:22', // Thay bằng IP:Port của bạn
+      tooltip: 'Kiểm tra kết nối cổng 22',
       timeout: 5000,
     },
   ],
-  // [Optional] Notification settings
+
+  // Cấu hình gửi cảnh báo khi sự cố xảy ra
   notification: {
-    // [Optional] Notification webhook settings, if not specified, no notification will be sent
-    // More info at Wiki: https://github.com/lyc8503/UptimeFlare/wiki/Setup-notification
+    // Ví dụ cấu hình gửi qua Telegram Bot (Xóa khối `webhook` nếu không cần báo động)
     webhook: {
-      // [Required] webhook URL (example: Telegram Bot API)
-      url: 'https://api.telegram.org/bot123456:ABCDEF/sendMessage',
-      // [Optional] HTTP method, default to 'GET' for payloadType=param, 'POST' otherwise
-      // method: 'POST',
-      // [Optional] headers to be sent
-      // headers: {
-      //   foo: 'bar',
-      // },
-      // [Required] Specify how to encode the payload
-      // Should be one of 'param', 'json' or 'x-www-form-urlencoded'
-      // 'param': append url-encoded payload to URL search parameters
-      // 'json': POST json payload as body, set content-type header to 'application/json'
-      // 'x-www-form-urlencoded': POST url-encoded payload as body, set content-type header to 'x-www-form-urlencoded'
+      // Thay <BOT_TOKEN> bằng token lấy từ @BotFather
+      url: 'https://api.telegram.org/bot<BOT_TOKEN>/sendMessage',
       payloadType: 'x-www-form-urlencoded',
-      // [Required] payload to be sent
-      // $MSG will be replaced with the human-readable notification message
       payload: {
-        chat_id: 12345678,
+        // Thay <CHAT_ID> bằng ID chat hoặc ID nhóm Telegram của bạn (ví dụ: -100123456789)
+        chat_id: '<CHAT_ID>',
         text: '$MSG',
       },
-      // [Optional] timeout calling this webhook, in millisecond, default to 5000
       timeout: 10000,
     },
-    // [Optional] timezone used in notification messages, default to "Etc/GMT"
-    timeZone: 'Asia/Shanghai',
-    // [Optional] grace period in minutes before sending a notification
-    // notification will be sent only if the monitor is down for N continuous checks after the initial failure
-    // if not specified, notification will be sent immediately
-    gracePeriod: 5,
+    // Múi giờ Việt Nam
+    timeZone: 'Asia/Ho_Chi_Minh',
+    // Chờ 3 phút (3 lần check liên tiếp lỗi) mới gửi thông báo để tránh báo động giả
+    gracePeriod: 3,
   },
 }
 
-// You can define multiple maintenances here
-// During maintenance, an alert will be shown at status page
-// Also, related downtime notifications will be skipped (if any)
-// Of course, you can leave it empty if you don't need this feature
-
-// const maintenances: MaintenanceConfig[] = []
-
+// Cấu hình thông báo bảo trì định kỳ (Để mảng rỗng [] nếu không có lịch bảo trì)
 const maintenances: MaintenanceConfig[] = [
+  /* Bỏ comment khối dưới đây khi bạn cần thông báo bảo trì trên trang Status:
   {
-    // [Optional] Monitor IDs to be affected by this maintenance
-    monitors: ['foo_monitor', 'bar_monitor'],
-    // [Optional] default to "Scheduled Maintenance" if not specified
-    title: 'Test Maintenance',
-    // Description of the maintenance, will be shown at status page
-    body: 'This is a test maintenance, server software upgrade',
-    // Start time of the maintenance, in UNIX timestamp or ISO 8601 format
-    start: '2020-01-01T00:00:00+08:00',
-    // [Optional] end time of the maintenance, in UNIX timestamp or ISO 8601 format
-    // if not specified, the maintenance will be considered as on-going
-    end: '2050-01-01T00:00:00+08:00',
-    // [Optional] color of the maintenance alert at status page, default to "yellow"
-    color: 'blue',
+    monitors: ['main_website', 'api_service'],
+    title: 'Bảo trì nâng cấp hệ thống',
+    body: 'Hệ thống đang được nâng cấp định kỳ, có thể gián đoạn trong ít phút.',
+    start: '2026-12-01T00:00:00+07:00',
+    end: '2026-12-01T02:00:00+07:00',
+    color: 'yellow',
   },
+  */
 ]
 
 // Don't edit this line
