@@ -59,62 +59,76 @@ export default function Home({
           <div>
             <OverallStatus state={state} monitors={monitors} maintenances={maintenances} />
 
-            {/* Khung Grid 2 cột: Cột trái là MonitorList, Cột phải là Cặp Tỳ Hưu Phun Lửa */}
+            {/* Grid 2 cột cân đối chiều cao & đồng bộ thiết kế DSG */}
             <div className="dsg-dashboard-grid">
               <div style={{ minWidth: 0 }}>
                 <MonitorList monitors={monitors} state={state} />
               </div>
 
               <div className="dsg-guardian-card">
-                <div className="dsg-guardian-badge">🛡️ DSG &amp; VIỆT NHẬT GUARDIANS</div>
+                {/* Header đồng bộ với thẻ bên trái */}
+                <div className="dsg-card-header">
+                  <span style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    🛡️ Thần Thú Hộ Vệ DSG
+                  </span>
+                  <span className="dsg-active-pill">● Active Shield</span>
+                </div>
 
+                {/* Sân khấu Tỳ Hưu: Nền ấm sang trọng + Lửa phun vượt khung */}
                 <div className="dsg-guardian-stage">
-                  {/* Luồng lửa phun từ miệng Tỳ Hưu trước */}
+                  {/* Hào quang vàng ấm phía sau */}
+                  <div className="dsg-gold-aura" />
+
+                  {/* Luồng lửa siêu nét từ Tỳ Hưu trước */}
                   <div className="dsg-fire-box dsg-fire-front">
-                    {[...Array(28)].map((_, i) => (
+                    {[...Array(32)].map((_, i) => (
                       <span
                         key={`front-${i}`}
                         className="dsg-flame"
                         style={
                           {
-                            '--delay': `${(i % 14) * 0.14}s`,
-                            '--size': `${14 + (i % 5) * 4}px`,
+                            '--delay': `${(i % 16) * 0.11}s`,
+                            '--size': `${10 + (i % 5) * 3.5}px`,
+                            '--spread': `${(i % 7) * 4 - 12}px`,
                           } as React.CSSProperties
                         }
                       />
                     ))}
                   </div>
 
-                  {/* Luồng lửa phun từ miệng Tỳ Hưu sau */}
+                  {/* Luồng lửa từ Tỳ Hưu sau */}
                   <div className="dsg-fire-box dsg-fire-back">
-                    {[...Array(20)].map((_, i) => (
+                    {[...Array(22)].map((_, i) => (
                       <span
                         key={`back-${i}`}
                         className="dsg-flame"
                         style={
                           {
-                            '--delay': `${(i % 10) * 0.18}s`,
-                            '--size': `${10 + (i % 4) * 3}px`,
+                            '--delay': `${(i % 11) * 0.14}s`,
+                            '--size': `${8 + (i % 4) * 3}px`,
+                            '--spread': `${(i % 5) * 3 - 6}px`,
                           } as React.CSSProperties
                         }
                       />
                     ))}
                   </div>
 
-                  {/* Hình ảnh cặp Tỳ Hưu trong thư mục public/ty-huu.jpg */}
-                  <img
-                    src="/ty-huu.jpg"
-                    alt="Thần Thú Tỳ Hưu DSG & Việt Nhật"
-                    className="dsg-guardian-img"
-                  />
+                  <div className="dsg-img-wrapper">
+                    <img
+                      src="/ty-huu.jpg"
+                      alt="Thần Thú Tỳ Hưu DSG & Việt Nhật"
+                      className="dsg-guardian-img"
+                    />
+                  </div>
                 </div>
 
-                <div style={{ textAlign: 'center', marginTop: '14px', zIndex: 2 }}>
-                  <div style={{ color: '#F0A020', fontSize: '15px', fontWeight: 800, letterSpacing: '0.5px' }}>
-                    THẦN THÚ HỘ VỆ AN NINH MẠNG
+                {/* Thông điệp chân thẻ tinh tế */}
+                <div className="dsg-card-footer">
+                  <div style={{ color: '#B81812', fontSize: '14px', fontWeight: 800, letterSpacing: '0.3px' }}>
+                    TỲ HƯU TRẤN TRẠCH — BẢO VỆ HỆ THỐNG 24/7
                   </div>
-                  <div style={{ color: '#9CA3AF', fontSize: '12px', marginTop: '4px' }}>
-                    Phun lửa xua tan sự cố &amp; Bảo vệ dịch vụ 24/7
+                  <div style={{ color: '#6B7280', fontSize: '12px', marginTop: '4px' }}>
+                    Giám sát liên tục • Ngăn chặn rủi ro • Vận hành thông suốt
                   </div>
                 </div>
               </div>
@@ -129,100 +143,139 @@ export default function Home({
             display: grid;
             grid-template-columns: 1fr;
             gap: 24px;
-            max-width: 1320px;
+            max-width: 1280px;
             margin: 0 auto;
             padding: 0 16px;
-            align-items: start;
+            align-items: stretch;
           }
           @media (min-width: 992px) {
             .dsg-dashboard-grid {
               grid-template-columns: 1.85fr 1fr;
             }
           }
+
+          /* Thẻ trắng đồng bộ hoàn toàn với thẻ MonitorList bên trái */
           .dsg-guardian-card {
-            background: linear-gradient(180deg, #18191F 0%, #0D0E12 100%);
-            border-radius: 16px;
-            border: 2px solid #F0A020;
+            background-color: #FFFFFF;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-top: 4px solid #C92A2A;
             padding: 20px;
             margin-top: 16px;
             position: relative;
-            overflow: hidden;
-            box-shadow: 0 12px 35px rgba(240, 160, 32, 0.22);
+            overflow: visible;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
+          }
+
+          .dsg-card-header {
+            display: flex;
+            justify-content: space-between;
             align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F3F4F6;
           }
-          .dsg-guardian-badge {
-            padding: 4px 12px;
-            border-radius: 99px;
-            background-color: rgba(240, 160, 32, 0.15);
-            border: 1px solid rgba(240, 160, 32, 0.45);
-            color: #F0A020;
-            font-size: 11px;
+
+          .dsg-active-pill {
+            font-size: 12px;
             font-weight: 700;
-            letter-spacing: 1px;
-            z-index: 2;
+            color: #16A34A;
+            background-color: #DCFCE7;
+            padding: 3px 10px;
+            border-radius: 99px;
           }
+
           .dsg-guardian-stage {
             position: relative;
             width: 100%;
-            margin-top: 14px;
-            border-radius: 12px;
-            overflow: hidden;
+            margin: 16px 0;
             display: flex;
             justify-content: center;
             align-items: center;
-            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8);
+            overflow: visible;
           }
+
+          .dsg-gold-aura {
+            position: absolute;
+            inset: -6px;
+            border-radius: 14px;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(201, 42, 42, 0.08) 70%, transparent 100%);
+            filter: blur(8px);
+            z-index: 0;
+          }
+
+          .dsg-img-wrapper {
+            position: relative;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1.5px solid rgba(217, 119, 6, 0.45);
+            box-shadow: 0 8px 24px rgba(180, 83, 9, 0.18);
+            z-index: 1;
+          }
+
           .dsg-guardian-img {
             width: 100%;
             height: auto;
             display: block;
-            border-radius: 12px;
-            filter: contrast(1.08) saturate(1.15);
-            z-index: 1;
+            filter: contrast(1.06) saturate(1.12) brightness(1.02);
           }
+
+          .dsg-card-footer {
+            text-align: center;
+            padding-top: 12px;
+            border-top: 1px solid #F3F4F6;
+          }
+
+          /* Hệ thống phun lửa thanh mảnh, sắc nét, vươn tự do qua mép khung */
           .dsg-fire-box {
             position: absolute;
-            z-index: 3;
+            z-index: 5;
             pointer-events: none;
           }
-          /* Vị trí miệng Tỳ Hưu phía trước (giữa bên trái ảnh) */
           .dsg-fire-front {
-            top: 31%;
-            left: 36%;
+            top: 30%;
+            left: 35%;
           }
-          /* Vị trí miệng Tỳ Hưu phía sau (góc trên bên trái ảnh) */
           .dsg-fire-back {
-            top: 25%;
-            left: 11%;
+            top: 24%;
+            left: 10%;
           }
           .dsg-flame {
             position: absolute;
             width: var(--size);
             height: var(--size);
             border-radius: 50%;
-            background: radial-gradient(circle, #FFFFFF 10%, #FFD000 35%, #FF6600 65%, #D91E18 85%, transparent 100%);
+            background: radial-gradient(
+              circle,
+              #FFFFFF 0%,
+              #FEF08A 25%,
+              #F97316 55%,
+              #DC2626 80%,
+              transparent 100%
+            );
             opacity: 0;
-            filter: blur(1.5px);
-            mix-blend-mode: screen;
-            animation: dsgSpewFire 1.6s infinite ease-out;
+            filter: blur(1px);
+            animation: dsgElegantFire 1.4s infinite cubic-bezier(0.22, 1, 0.36, 1);
             animation-delay: var(--delay);
           }
-          @keyframes dsgSpewFire {
+
+          @keyframes dsgElegantFire {
             0% {
               opacity: 0;
-              transform: translate(0, 0) scale(0.25);
+              transform: translate(0, 0) scale(0.2);
             }
-            15% {
-              opacity: 1;
+            12% {
+              opacity: 0.95;
             }
-            75% {
+            70% {
               opacity: 0.45;
             }
             100% {
               opacity: 0;
-              transform: translate(-150px, -45px) scale(3);
+              transform: translate(-175px, calc(-42px + var(--spread))) scale(2.2);
             }
           }
         `}</style>
