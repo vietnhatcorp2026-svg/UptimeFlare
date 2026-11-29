@@ -3,11 +3,15 @@ import React, { useState, useEffect } from 'react'
 export default function SecurityShieldGate({ children }: { children: React.ReactNode }) {
   const [unlocked, setUnlocked] = useState(false)
   const [unlocking, setUnlocking] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [showLogin, setShowLogin] = useState(false)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
-    // Nếu trong phiên làm việc này đã mở khiên rồi thì vào thẳng trang chính
     if (sessionStorage.getItem('dsg_shield_unlocked') === 'true') {
       setUnlocked(true)
     }
@@ -15,11 +19,39 @@ export default function SecurityShieldGate({ children }: { children: React.React
 
   const handleShieldClick = () => {
     if (unlocking) return
-    setUnlocking(true)
-    sessionStorage.setItem('dsg_shield_unlocked', 'true')
-    setTimeout(() => {
-      setUnlocked(true)
-    }, 750)
+    setShowLogin(true)
+    setErrorMsg('')
+  }
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (loading || unlocking) return
+
+    setLoading(true)
+    setErrorMsg('')
+
+    try {
+      const res = await fetch('/api/verify-shield', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      })
+      const data = await res.json()
+
+      if (res.ok && data.ok) {
+        setUnlocking(true)
+        sessionStorage.setItem('dsg_shield_unlocked', 'true')
+        setTimeout(() => {
+          setUnlocked(true)
+        }, 800)
+      } else {
+        setErrorMsg(data.message || '⚠️ Sai tên đăng nhập hoặc mật khẩu truy cập!')
+      }
+    } catch {
+      setErrorMsg('⚠️ Không thể kết nối máy chủ xác thực!')
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (!mounted) return <>{children}</>
@@ -65,7 +97,7 @@ export default function SecurityShieldGate({ children }: { children: React.React
               fontWeight: 700,
               letterSpacing: '1.5px',
               textTransform: 'uppercase',
-              marginBottom: '28px',
+              marginBottom: '24px',
             }}
           >
             <span
@@ -77,17 +109,22 @@ export default function SecurityShieldGate({ children }: { children: React.React
                 boxShadow: unlocking ? '0 0 10px #22C55E' : '0 0 10px #F28C28',
               }}
             />
-            {unlocking ? 'ACCESS GRANTED — VERIFIED' : 'DSG CYBERSECURITY GATEWAY'}
+            {unlocking
+              ? 'ACCESS GRANTED — VERIFIED'
+              : showLogin
+                ? 'SECURITY AUTHENTICATION REQUIRED'
+                : 'DSG CYBERSECURITY GATEWAY'}
           </div>
 
-          {/* Nút Tấm Khiên trung tâm có thể bấm vào */}
+          {/* Tấm Khiên trung tâm */}
           <button
+            type="button"
             onClick={handleShieldClick}
-            aria-label="Mở khóa cổng giám sát hệ thống DSG"
+            aria-label="Mở khung đăng nhập hệ thống DSG"
             style={{
               position: 'relative',
-              width: '168px',
-              height: '168px',
+              width: showLogin ? '110px' : '164px',
+              height: showLogin ? '110px' : '164px',
               borderRadius: '50%',
               border: `2px solid ${unlocking ? '#22C55E' : 'rgba(217, 56, 41, 0.75)'}`,
               background: unlocking
@@ -103,36 +140,20 @@ export default function SecurityShieldGate({ children }: { children: React.React
               transition: 'all 0.35s ease',
               outline: 'none',
             }}
-            onMouseEnter={(e) => {
-              if (!unlocking) {
-                e.currentTarget.style.transform = 'scale(1.07)'
-                e.currentTarget.style.boxShadow =
-                  '0 0 55px rgba(242, 140, 40, 0.75), inset 0 0 30px rgba(217, 56, 41, 0.45)'
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!unlocking) {
-                e.currentTarget.style.transform = 'scale(1)'
-                e.currentTarget.style.boxShadow =
-                  '0 0 40px rgba(184, 24, 18, 0.55), inset 0 0 25px rgba(242, 140, 40, 0.25)'
-              }
-            }}
           >
-            {/* Vòng tròn đứt nét xoay quanh khiên */}
             <div
               style={{
                 position: 'absolute',
-                inset: '10px',
+                inset: '8px',
                 borderRadius: '50%',
                 border: '1.5px dashed rgba(242, 140, 40, 0.5)',
                 animation: 'dsgSpin 14s linear infinite',
               }}
             />
 
-            {/* Biểu tượng Tấm Khiên SVG sắc nét */}
             <svg
-              width="78"
-              height="78"
+              width={showLogin ? '52' : '76'}
+              height={showLogin ? '52' : '76'}
               viewBox="0 0 24 24"
               fill="none"
               stroke={unlocking ? '#22C55E' : '#FFFFFF'}
@@ -143,7 +164,7 @@ export default function SecurityShieldGate({ children }: { children: React.React
                 filter: unlocking
                   ? 'drop-shadow(0 0 12px rgba(34, 197, 94, 0.9))'
                   : 'drop-shadow(0 0 10px rgba(217, 56, 41, 0.85))',
-                transition: 'stroke 0.3s ease',
+                transition: 'all 0.3s ease',
               }}
             >
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(184, 24, 18, 0.35)" />
@@ -158,46 +179,181 @@ export default function SecurityShieldGate({ children }: { children: React.React
             </svg>
           </button>
 
-          {/* Tiêu đề & Hướng dẫn bấm vào khiên */}
-          <h1
-            style={{
-              marginTop: '30px',
-              marginBottom: '10px',
-              fontSize: '24px',
-              fontWeight: 800,
-              letterSpacing: '0.5px',
-              color: '#FFFFFF',
-            }}
-          >
-            HỆ THỐNG GIÁM SÁT AN TOÀN &amp; TRẠNG THÁI DỊCH VỤ
-          </h1>
+          {!showLogin ? (
+            <>
+              <h1
+                style={{
+                  marginTop: '28px',
+                  marginBottom: '10px',
+                  fontSize: '24px',
+                  fontWeight: 800,
+                  letterSpacing: '0.5px',
+                  color: '#FFFFFF',
+                }}
+              >
+                HỆ THỐNG GIÁM SÁT AN TOÀN &amp; TRẠNG THÁI DỊCH VỤ
+              </h1>
 
-          <p
-            style={{
-              margin: '0 0 22px 0',
-              fontSize: '14px',
-              color: '#9CA3AF',
-              maxWidth: '480px',
-              lineHeight: 1.6,
-            }}
-          >
-            Công Ty TNHH Giải Pháp Số Toàn Cầu (DSG) &amp; Việt Nhật Corp
-          </p>
+              <p
+                style={{
+                  margin: '0 0 22px 0',
+                  fontSize: '14px',
+                  color: '#9CA3AF',
+                  maxWidth: '480px',
+                  lineHeight: 1.6,
+                }}
+              >
+                Công Ty TNHH Giải Pháp Số Toàn Cầu (DSG) &amp; Việt Nhật Corp
+              </p>
 
-          <div
-            onClick={handleShieldClick}
-            style={{
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-              color: unlocking ? '#22C55E' : '#F28C28',
-              letterSpacing: '1px',
-              textTransform: 'uppercase',
-              animation: 'dsgPulse 2s infinite',
-            }}
-          >
-            {unlocking ? 'ĐANG XÁC THỰC KẾT NỐI AN TOÀN...' : '[ BẤM VÀO TẤM KHIÊN ĐỂ TRUY CẬP HỆ THỐNG ]'}
-          </div>
+              <div
+                onClick={handleShieldClick}
+                style={{
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: '#F28C28',
+                  letterSpacing: '1px',
+                  textTransform: 'uppercase',
+                  animation: 'dsgPulse 2s infinite',
+                }}
+              >
+                [ BẤM VÀO TẤM KHIÊN ĐỂ XÁC THỰC TRUY CẬP ]
+              </div>
+            </>
+          ) : (
+            <form
+              onSubmit={handleLoginSubmit}
+              style={{
+                marginTop: '22px',
+                width: '100%',
+                maxWidth: '360px',
+                backgroundColor: 'rgba(24, 24, 27, 0.92)',
+                border: '1px solid rgba(217, 56, 41, 0.5)',
+                borderRadius: '14px',
+                padding: '24px',
+                boxShadow: '0 12px 35px rgba(0, 0, 0, 0.65)',
+                textAlign: 'left',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                  marginBottom: '16px',
+                  textAlign: 'center',
+                  letterSpacing: '0.5px',
+                }}
+              >
+                ĐĂNG NHẬP HỆ THỐNG GIÁM SÁT
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#D1D5DB',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Tên đăng nhập (User)
+                </label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Nhập tài khoản..."
+                  autoFocus
+                  required
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #3F3F46',
+                    backgroundColor: '#09090B',
+                    color: '#FFFFFF',
+                    fontSize: '14px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              <div style={{ marginBottom: '16px' }}>
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#D1D5DB',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Mật khẩu (Password)
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #3F3F46',
+                    backgroundColor: '#09090B',
+                    color: '#FFFFFF',
+                    fontSize: '14px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              {errorMsg && (
+                <div
+                  style={{
+                    marginBottom: '14px',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    backgroundColor: 'rgba(220, 38, 38, 0.18)',
+                    border: '1px solid rgba(220, 38, 38, 0.5)',
+                    color: '#FCA5A5',
+                    fontSize: '12px',
+                    textAlign: 'center',
+                  }}
+                >
+                  {errorMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || unlocking}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: unlocking
+                    ? '#22C55E'
+                    : 'linear-gradient(135deg, #D93829 0%, #B81812 100%)',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  cursor: loading || unlocking ? 'not-allowed' : 'pointer',
+                  letterSpacing: '0.5px',
+                  opacity: loading ? 0.75 : 1,
+                }}
+              >
+                {unlocking ? 'ĐANG MỞ KHÓA...' : loading ? 'ĐANG KIỂM TRA...' : 'XÁC NHẬN & TRUY CẬP'}
+              </button>
+            </form>
+          )}
 
           <style>{`
             @keyframes dsgSpin {
