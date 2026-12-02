@@ -52,12 +52,13 @@ const workerConfig: WorkerConfig = {
     {
       id: 'dsg_web',
       name: 'Website Chính Thức DSG',
-      method: 'GET',
+      method: 'HEAD',
       target: 'https://www.dsg.com.vn/',
       tooltip: 'Cổng thông tin Công Ty TNHH Giải Pháp Số Toàn Cầu (dsg.com.vn)',
       statusPageLink: 'https://www.dsg.com.vn/',
-      expectedCodes: [200],
-      timeout: 10000,
+      expectedCodes: [200, 301, 302],
+      timeout: 30000,
+      checkProxy: 'worker://apac',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -69,12 +70,13 @@ const workerConfig: WorkerConfig = {
     {
       id: 'vietnhatcorp_web',
       name: 'Website Việt Nhật Corp',
-      method: 'GET',
+      method: 'HEAD',
       target: 'https://vietnhatcorp.vn/',
       tooltip: 'Cổng thông tin Việt Nhật Corp (vietnhatcorp.vn)',
       statusPageLink: 'https://vietnhatcorp.vn/',
-      expectedCodes: [200],
-      timeout: 10000,
+      expectedCodes: [200, 301, 302],
+      timeout: 30000,
+      checkProxy: 'worker://apac',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -109,6 +111,18 @@ const workerConfig: WorkerConfig = {
         return
       }
 
+      const durationSec = Math.max(0, timeNow - timeIncidentStart)
+
+      // Bỏ qua các nhịp lag mạng ngắn dưới 3 phút (180 giây) để tránh báo động giả
+      if (!isUp && durationSec < 180) {
+        console.log(`[${monitor.name}] Đang theo dõi sự cố (${durationSec}s < 180s), chưa gửi cảnh báo Zalo.`)
+        return
+      }
+      if (isUp && durationSec < 180) {
+        console.log(`[${monitor.name}] Đã tự khôi phục sau ${durationSec}s (lag nhẹ), không làm phiền Zalo.`)
+        return
+      }
+
       const formatVNTime = (unixSec: number) =>
         new Date(unixSec * 1000).toLocaleString('vi-VN', {
           timeZone: 'Asia/Ho_Chi_Minh',
@@ -124,11 +138,10 @@ const workerConfig: WorkerConfig = {
           `• Dịch vụ: ${monitor.name}\n` +
           `• Địa chỉ: ${monitor.target}\n` +
           `• Trạng thái: 🔴 NGỪNG HOẠT ĐỘNG (DOWN)\n` +
-          `• Thời điểm lỗi: ${formatVNTime(timeNow)}\n` +
+          `• Thời điểm lỗi: ${formatVNTime(timeIncidentStart)}\n` +
           `• Nguyên nhân: ${reason || 'Không phản hồi / Timeout'}\n` +
           `• Trang giám sát: https://status.vietnhatcorp.vn`
       } else {
-        const durationSec = Math.max(0, timeNow - timeIncidentStart)
         const mins = Math.floor(durationSec / 60)
         const secs = durationSec % 60
         const durationText = mins > 0 ? `${mins} phút ${secs} giây` : `${secs} giây`
